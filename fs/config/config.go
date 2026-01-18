@@ -271,7 +271,15 @@ func makeConfigPath() string {
 		configDir = primaryConfigDir
 	} else if fallbackConfigDir != "" {
 		configDir = fallbackConfigDir
-	} else {
+	} else if runtime.GOOS == "android" {
+        // On Android with gomobile we may not have a traditional HOME or XDG
+        // directory. Avoid leaving configDir empty, otherwise later config
+        // save will try to mkdir("") and fail 10 times.
+        //
+        // Using "." here means "current working directory" as seen by the
+        // gomobile runtime, which is always writable for our purpose.
+        configDir = "."
+    } else {
 		configDir = ""
 	}
 	if configDir != "" {
@@ -289,13 +297,13 @@ func makeConfigPath() string {
 		// Problem: Try a fallback location. If we did find a home directory then
 		// just assume file .rclone.conf (legacy hidden filename) can be written in
 		// its root (~/.rclone.conf).
-		if homeDir != "" {
-			fs.Debugf(nil, "Configuration directory could not be created and will not be used: %v", mkdirErr)
-			return filepath.Join(homeDir, hiddenConfigFileName)
-		}
-		if !configSupplied {
-			fs.Errorf(nil, "Couldn't find home directory nor create configuration directory: %v", mkdirErr)
-		}
+		// if homeDir != "" {
+		// 	fs.Debugf(nil, "Configuration directory could not be created and will not be used: %v", mkdirErr)
+		// 	return filepath.Join(homeDir, hiddenConfigFileName)
+		// }
+		// if !configSupplied {
+		// 	fs.Errorf(nil, "Couldn't find home directory nor create configuration directory: %v", mkdirErr)
+		// }
 	} else if !configSupplied {
 		if homeDirErr != nil {
 			fs.Errorf(nil, "Couldn't find configuration directory nor home directory: %v", homeDirErr)
@@ -383,6 +391,11 @@ func LoadedData() Storage {
 // SaveConfig calling function which saves configuration file.
 // if SaveConfig returns error trying again after sleep.
 func SaveConfig() {
+	if runtime.GOOS == "android" {
+	// Optional: log debug nếu bạn muốn
+	// fs.Debugf(nil, "Android gomobile: skipping SaveConfig to avoid config directory issues")
+		return
+    }
 	ctx := context.Background()
 	ci := fs.GetConfig(ctx)
 	var err error

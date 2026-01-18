@@ -2,10 +2,16 @@
 package gomobile
 
 import (
+	"encoding/json"
+	"fmt"
+	"strings"
+
 	"github.com/rclone/rclone/librclone/librclone"
+	mobilepkg "github.com/rclone/rclone/mobile"
 
 	_ "github.com/rclone/rclone/backend/all" // import all backends
-	_ "github.com/rclone/rclone/lib/plugin"  // import plugins
+	_ "github.com/rclone/rclone/cmd/all"      // import all commands (including bisync)
+	_ "github.com/rclone/rclone/lib/plugin"   // import plugins
 
 	_ "golang.org/x/mobile/event/key" // make go.mod add this as a dependency
 )
@@ -39,4 +45,28 @@ func RcloneRPC(method string, input string) (result *RcloneRPCResult) { //nolint
 		Output: output,
 		Status: status,
 	}
+}
+
+// Rclone exposes a limited CLI subset implemented in the mobile package.
+// argsJSON must be a JSON array of strings, e.g.
+//
+//	["--config","/path/to/rclone.conf","config","dump"]
+//
+// Passing an empty string will execute without arguments.
+func Rclone(argsJSON string) string { //nolint:deadcode
+	argsJSON = strings.TrimSpace(argsJSON)
+	if argsJSON == "" {
+		return mobilepkg.Rclone()
+	}
+
+	var args []string
+	if err := json.Unmarshal([]byte(argsJSON), &args); err != nil {
+		return fmt.Sprintf(`{"error":"invalid args JSON: %s"}`, escapeJSON(err.Error()))
+	}
+	return mobilepkg.Rclone(args...)
+}
+
+func escapeJSON(input string) string {
+	replacer := strings.NewReplacer(`\`, `\\`, `"`, `\"`)
+	return replacer.Replace(input)
 }
