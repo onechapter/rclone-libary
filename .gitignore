@@ -20,3 +20,29 @@ __pycache__
 .DS_Store
 resource_windows_*.syso
 .devcontainer
+
+# Local Android/Flutter mobile build artifacts
+*.aar
+*.jar
+*.zip
+*.rar
+
+# Generated mobile build/extraction folders
+rclone_x86_64/
+rclone_aar_check/
+rclone_aar_final_check/
+rclone_aar_native_check/
+tmp_aar_check/
+jar_check/
+rclone_aar_extract/
+
+# Build outputs
+dist/*.aar
+dist/*.zip
+dist/extract_tmp/
+
+# Local helper scripts (machine-specific)
+build_rclone_x86_64.ps1
+
+# Local mobile workspace
+mobile/
